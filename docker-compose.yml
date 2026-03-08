@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    volumes:
+      - mysql_data:/var/lib/mysql
+    environment:
+      - MYSQL_DATABASE=scim_db
+      - MYSQL_USER=scim_user
+      - MYSQL_PASSWORD=scim_pass
+      - MYSQL_ROOT_PASSWORD=root_pass
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-proot_pass"]
+      timeout: 20s
+      retries: 10
+
+  web:
+    build: .
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SETTINGS_MODULE=my_scim_project.settings
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

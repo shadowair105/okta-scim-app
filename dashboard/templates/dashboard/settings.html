@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Environment Settings - SCIM Server</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'] },
+                    colors: {
+                        brand: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 900: '#1e3a8a' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            border-radius: 1rem;
+        }
+        .copy-btn { transition: all 0.2s; }
+        .copy-btn:hover { background-color: #f1f5f9; color: #0f172a; }
+        .copy-btn:active { transform: scale(0.95); }
+        
+        .progress-bar-bg { background-color: #e2e8f0; border-radius: 9999px; overflow: hidden; height: 0.75rem; width: 100%; }
+        .progress-bar-fill { background-color: #3b82f6; height: 100%; transition: width 1s ease-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .delay-1 { animation-delay: 0.1s; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center h-16">
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold shadow-lg shadow-brand-500/30">DS</div>
+                        <span class="font-bold text-xl tracking-tight text-slate-900">Django SCIM Server</span>
+                    </div>
+                    <!-- Navigation Links -->
+                    <div class="hidden sm:-my-px sm:ml-8 sm:flex sm:space-x-8">
+                        <a href="{% url 'index' %}" class="text-slate-500 hover:text-slate-900 px-3 py-2 rounded-md font-medium transition-colors">Users Manager</a>
+                        <a href="{% url 'groups_index' %}" class="text-slate-500 hover:text-slate-900 px-3 py-2 rounded-md font-medium transition-colors">Group Manager</a>
+                        <a href="{% url 'logs_index' %}" class="text-slate-500 hover:text-slate-900 px-3 py-2 rounded-md font-medium transition-colors">HTTP Logs</a>
+                        <a href="{% url 'settings_index' %}" class="bg-brand-50 text-brand-700 px-3 py-2 rounded-md font-medium">Environment Settings</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full animate-fade-in">
+        
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-slate-900 mb-2">My Environment</h1>
+            <p class="text-slate-500">Configuration details for integrating Okta or other Identity Providers.</p>
+        </div>
+
+        <div class="glass-card overflow-hidden animate-fade-in delay-1">
+            <div class="p-8">
+                
+                <!-- Token Section -->
+                <div class="mb-10">
+                    <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Authentication Token</h2>
+                    <p class="text-sm text-slate-600 mb-4">This is a bearer token; include it in requests as <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">Authorization: Bearer &lt;token&gt;</code>.</p>
+                    
+                    <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg p-2 pl-4">
+                        <div class="flex-1 font-mono text-sm text-slate-800 tracking-tight overflow-x-auto custom-scrollbar" id="token-text">super-secret-token</div>
+                        <button onclick="copyToClipboard('token-text')" class="copy-btn ml-4 flex-shrink-0 p-2 text-slate-400 rounded-md outline-none focus:ring-2 focus:ring-brand-500" title="Copy to clipboard">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- URL Section -->
+                <div class="mb-10">
+                    <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">SCIM Base URL</h2>
+                    <p class="text-sm text-slate-600 mb-4">The exact public endpoint base URL for making SCIM v2 API requests via Okta.</p>
+                    
+                    <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg p-2 pl-4">
+                        <div class="flex-1 font-mono text-sm text-slate-800 tracking-tight overflow-x-auto" id="url-text">{{ ngrok_url }}</div>
+                        <button onclick="copyToClipboard('url-text')" class="copy-btn ml-4 flex-shrink-0 p-2 text-slate-400 rounded-md outline-none focus:ring-2 focus:ring-brand-500" title="Copy to clipboard">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                    </div>
+                    {% if "your-ngrok-url" in ngrok_url %}
+                    <p class="mt-2 text-xs text-amber-600 flex items-center">
+                        <svg class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                        Ngrok API could not be reached locally. Ensure the tunnel is running.
+                    </p>
+                {% endif %}
+                </div>
+
+                <hr class="border-slate-100 mb-8">
+
+                <!-- Usage Details -->
+                <div>
+                    <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-6">Database Details</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">Provisioned Objects</div>
+                            <div class="text-lg font-semibold text-slate-800 mb-2">
+                                {{ user_count }} / {{ max_capacity }} <span class="text-sm font-normal text-slate-500">managed users</span>
+                            </div>
+                            <div class="progress-bar-bg">
+                                <!-- Calculate width % -->
+                                <div class="progress-bar-fill" style="width: {% widthratio user_count max_capacity 100 %}%;"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">Local SCIM Engine</div>
+                            <div class="text-sm font-medium text-slate-800">django-scim2</div>
+                            <div class="mt-2 text-xs text-slate-500 leading-relaxed">Runs completely offline via Docker.<br>MySQL storage tier. All data preserved locally.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-slate-100 my-8">
+
+                <!-- Danger Zone -->
+                <div>
+                    <h2 class="text-sm font-bold text-red-500 uppercase tracking-wider mb-6">Danger Zone</h2>
+                    
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-red-800 font-semibold mb-1">Purge Local Database</h3>
+                            <p class="text-sm text-red-600 leading-relaxed">This will permanently delete all provisioned Users, Groups, and HTTP Logs. This action cannot be undone, perfect for restarting integration tests.</p>
+                        </div>
+                        <form action="{% url 'reset_database' %}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete all test data?');">
+                            {% csrf_token %}
+                            <button type="submit" class="whitespace-nowrap bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-5 rounded-md shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1 focus:ring-offset-red-50">
+                                Clear All Data
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification for Copy -->
+    <div id="toast" class="fixed bottom-5 right-5 transform transition-all duration-300 translate-y-20 opacity-0 bg-slate-800 text-white px-4 py-3 rounded-lg shadow-xl flex items-center text-sm font-medium z-50">
+        <svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        Copied to clipboard!
+    </div>
+
+    <script>
+        function copyToClipboard(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const toast = document.getElementById('toast');
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                setTimeout(() => {
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>

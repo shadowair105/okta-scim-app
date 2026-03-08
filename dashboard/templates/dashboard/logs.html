@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Logs - SCIM Server</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace'] },
+                    colors: {
+                        brand: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 900: '#1e3a8a' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            border-radius: 1rem;
+        }
+        .method-badge {
+            display: inline-flex; align-items: center; justify-content: center; width: 60px; padding: 0.25rem 0; border-radius: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em;
+        }
+        .method-GET { background-color: #eff6ff; color: #2563eb; }
+        .method-POST { background-color: #f0fdf4; color: #16a34a; }
+        .method-PATCH { background-color: #fdf4ff; color: #c026d3; }
+        .method-PUT { background-color: #fff7ed; color: #ea580c; }
+        .method-DELETE { background-color: #fef2f2; color: #dc2626; }
+        
+        .status-badge {
+            display: inline-flex; align-items: center; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 600;
+        }
+        .status-success { background-color: #dcfce7; color: #166534; }
+        .status-error { background-color: #fee2e2; color: #991b1b; }
+        
+        pre { white-space: pre-wrap; word-wrap: break-word; }
+        
+        .log-row { cursor: pointer; transition: all 0.2s ease; }
+        .log-row:hover { background-color: #f8fafc; transform: scale(1.005); border-radius: 0.5rem; }
+        .payload-container { display: none; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold shadow-lg shadow-brand-500/30">DS</div>
+                        <span class="font-bold text-xl tracking-tight text-slate-900">Django SCIM Server</span>
+                    </div>
+                    <!-- Navigation Links -->
+                    <div class="hidden sm:-my-px sm:ml-8 sm:flex sm:space-x-8">
+                        <a href="{% url 'index' %}" class="text-slate-500 hover:text-slate-900 px-3 py-2 rounded-md font-medium transition-colors">Users Manager</a>
+                        <a href="{% url 'groups_index' %}" class="text-slate-500 hover:text-slate-900 px-3 py-2 rounded-md font-medium transition-colors">Group Manager</a>
+                        <a href="{% url 'logs_index' %}" class="bg-brand-50 text-brand-700 px-3 py-2 rounded-md font-medium">HTTP Logs</a>
+                        <a href="{% url 'settings_index' %}" class="text-slate-500 hover:text-slate-900 px-3 py-2 rounded-md font-medium transition-colors">Environment Settings</a>
+                    </div>
+                </div>
+                <button onclick="window.location.reload()" class="inline-flex items-center px-4 py-2 border border-slate-300 text-sm font-medium rounded-md shadow-sm text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition-colors duration-200">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Refresh Logs
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full animate-fade-in">
+        
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-slate-900 mb-2">Request logs</h1>
+            <p class="text-slate-500">Inspect the latest HTTP requests and find out what went wrong. Click on a row to expand its payloads.</p>
+        </div>
+
+        <div class="glass-card p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-lg font-semibold text-slate-800">Requests & Responses</h2>
+                <div class="text-xs font-medium text-slate-500">Showing last 50 requests</div>
+            </div>
+
+            <div class="space-y-4">
+                {% for log in logs %}
+                <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm hover:border-slate-300 transition-colors">
+                    <!-- Closed State -->
+                    <div class="log-row p-4 flex items-center justify-between" onclick="togglePayload('payload-{{ log.id }}')">
+                        <div class="flex items-center space-x-4 overflow-hidden flex-1">
+                            <span class="method-badge method-{{ log.method }}">{{ log.method }}</span>
+                            <div class="flex-1 truncate">
+                                <span class="font-mono text-sm font-semibold text-slate-700 truncate block">{{ log.path }}</span>
+                                <span class="text-xs text-slate-400 mt-1 block">{{ log.timestamp|date:"m/d/Y • H:i:s a" }}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-3 ml-4 flex-shrink-0">
+                            {% if log.status_code >= 200 and log.status_code < 300 %}
+                                <span class="status-badge status-success">{{ log.status_code }}</span>
+                            {% else %}
+                                <span class="status-badge status-error">{{ log.status_code }}</span>
+                            {% endif %}
+                            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </div>
+                    </div>
+
+                    <!-- Expanded State (Payloads) -->
+                    <div id="payload-{{ log.id }}" class="payload-container border-t border-slate-100 bg-slate-50 p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Request Box -->
+                            <div class="flex flex-col h-full">
+                                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center">
+                                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"></path></svg>
+                                    Request Body
+                                </h3>
+                                <div class="bg-slate-900 rounded-lg p-4 custom-scrollbar flex-1 overflow-auto max-h-96">
+                                    <pre class="text-xs font-mono text-blue-300">{{ log.request_body|default:"{}" }}</pre>
+                                </div>
+                            </div>
+                            
+                            <!-- Response Box -->
+                            <div class="flex flex-col h-full">
+                                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center">
+                                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"></path></svg>
+                                    Response Body
+                                </h3>
+                                <div class="bg-slate-900 rounded-lg p-4 custom-scrollbar flex-1 overflow-auto max-h-96">
+                                    <pre class="text-xs font-mono text-emerald-300">{{ log.response_body }}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-12 text-center border-2 border-dashed border-slate-200 rounded-xl">
+                    <svg class="mx-auto h-12 w-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <h3 class="mt-2 text-sm font-medium text-slate-900">No logs captured yet</h3>
+                    <p class="mt-1 text-sm text-slate-500">HTTP requests hitting the SCIM endpoints will appear here automatically.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        function togglePayload(id) {
+            const el = document.getElementById(id);
+            if (el.style.display === 'block') {
+                el.style.display = 'none';
+            } else {
+                el.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
